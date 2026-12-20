@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<title>자취방 정리</title>
+<style>
+:root{
+ --accent:#0f766e;--accent-soft:#e6f4f1;--bg:#f3f6f6;--text:#1f2a2e;--muted:#6b7a80;--line:#dfe6e8;
+ font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;color:var(--text);background:var(--bg)
+}
+*{box-sizing:border-box}
+body{margin:0;padding:22px 14px 110px}
+.wrap{max-width:980px;margin:auto}
+h1{font-size:26px;margin:0 0 14px}
+button{border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:650;font-size:14px;cursor:pointer;background:var(--accent);color:#fff}
+button.sec{background:#e4ecee;color:#33444a}
+button.ghost{background:transparent;color:var(--muted);padding:8px 10px}
+button.del{background:#fff0f0;color:#b42318;padding:7px 10px;font-size:13px}
+input,select{font:inherit;font-size:14px;color:inherit}
+.tabs{display:flex;gap:6px;margin-bottom:16px;background:#e4ecee;padding:5px;border-radius:12px}
+.tabs button{flex:1;background:transparent;color:#4a5b61}
+.tabs button.on{background:#fff;color:var(--accent);box-shadow:0 1px 4px #0f2a2d18}
+.panel{display:none}
+.panel.active{display:block}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;align-items:center}
+.addcat{display:flex;gap:6px;flex:1;min-width:240px}
+.addcat input{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;min-width:0}
+.group{background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:14px;overflow:hidden;box-shadow:0 2px 10px #0f2a2d0a}
+.ghead{display:flex;align-items:center;gap:8px;padding:12px 14px;background:var(--accent-soft);flex-wrap:wrap}
+.ghead .tg{background:transparent;color:var(--accent);padding:4px 8px;font-size:16px}
+.gname{font-size:17px;font-weight:700;border:1px solid transparent;background:transparent;border-radius:8px;padding:6px 8px;min-width:0;flex:1 1 140px;color:var(--accent)}
+.gname:focus{background:#fff;border-color:var(--line);outline:none}
+.gsum{font-size:13px;color:var(--muted)}
+.gsum b{color:var(--accent)}
+.gbody{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.collapsed .gbody{display:none}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff}
+.card.done{background:#f1faf4;border-color:#bfe3cb}
+.card.dim{opacity:.55}
+.card.checked{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.top{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.top input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.top .nm{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:9px;font-weight:650}
+.top .ttl{flex:1;min-width:0;font-weight:700;font-size:15px}
+.st{border:1px solid var(--line);border-radius:999px;padding:7px 10px;font-weight:650;font-size:13px;background:#fff7d6;color:#8a6a00}
+.st[data-s="배송중"],.st[data-s="연락함"]{background:#e3effd;color:#1f5fae}
+.st[data-s="구매완료"],.st[data-s="방문함"]{background:#dff3e6;color:#1e7a3f}
+.st[data-s="탈락"]{background:#eceff0;color:#6b7a80}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f>span{font-size:12px;font-weight:650;color:var(--muted)}
+.f input{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px;background:#fff}
+.f.wide{grid-column:1/-1}
+.sitebox{display:flex;gap:6px;align-items:center}
+.sitebox a{font-size:13px;font-weight:650;color:var(--accent);white-space:nowrap;text-decoration:none;border:1px solid var(--accent);border-radius:8px;padding:7px 9px}
+.line{text-align:right;font-size:13px;color:var(--muted);margin-top:8px}
+.line b{color:var(--text)}
+.gfoot{display:flex;gap:8px;justify-content:space-between}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 16px #0f2a2d14;padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:5}
+.bar .in{max-width:980px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bar .lb{font-size:13px;color:var(--muted)}
+.bar .tot{font-size:24px;font-weight:800;color:var(--accent)}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.empty{text-align:center;color:var(--muted);padding:30px}
+@media(max-width:650px){
+ body{padding:16px 10px 120px}h1{font-size:22px}
+ .grid{grid-template-columns:1fr 1fr}
+ /* iOS 사파리에서 입력칸 누를 때 화면이 확대되는 것 방지 */
+ input,select{font-size:16px}
+ .st{font-size:14px}
+ .toolbar button.sec{flex:1}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>자취방 정리</h1>
+<div class="tabs">
+ <button id="tab-shop" class="on">구매 목록</button>
+ <button id="tab-house">집 목록</button>
+</div>
+<div id="shop" class="panel active"></div>
+<div id="house" class="panel"></div>
+</div>
+<div class="bar"><div class="in">
+ <div class="lb" id="barlabel"></div>
+ <div class="tot" id="barval"></div>
+</div></div>
+
+<script>
+const uid=()=>Math.random().toString(36).slice(2,9);
+const fmt=n=>Number(n||0).toLocaleString('ko-KR');
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+
+/* ---------- 공통 입력칸 ---------- */
+function field(item,key,label,kind,ph,after){
+ const w=el('label','f');w.append(el('span','',label));
+ const i=document.createElement('input');i.placeholder=ph||'';
+ if(kind==='money'){
+  i.type='text';i.inputMode='numeric';i.value=item[key]?fmt(item[key]):'';
+  i.addEventListener('input',()=>{const d=i.value.replace(/\D/g,'');item[key]=d;i.value=d?fmt(d):'';after()});
+ }else if(kind==='dec'){
+  i.type='text';i.inputMode='decimal';i.value=item[key]||'';
+  i.addEventListener('input',()=>{const d=i.value.replace(/[^\d.]/g,'');item[key]=d;if(i.value!==d)i.value=d;after()});
+ }else if(kind==='qty'){
+  i.type='number';i.min='1';i.step='1';i.value=item[key];
+  i.addEventListener('input',()=>{item[key]=Math.max(1,parseInt(i.value)||1);after()});
+ }else{
+  i.type=kind==='url'?'url':'text';i.value=item[key]||'';
+  i.addEventListener('input',()=>{item[key]=i.value;after()});
+ }
+ if(kind==='url'){
+  const box=el('div','sitebox');box.append(i);
+  const a=el('a','','열기 ↗');a.target='_blank';a.rel='noopener';
+  const upd=()=>{const v=(item[key]||'').trim();if(/^https?:\/\//i.test(v)){a.href=v;a.style.display=''}else a.style.display='none'};
+  i.addEventListener('input',upd);upd();box.append(a);w.append(box);
+ }else w.append(i);
+ return w;
+}
+function statusSelect(item,list,after){
+ const st=document.createElement('select');st.className='st';
+ list.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;st.append(o)});
+ st.value=item.status;st.dataset.s=item.status;
+ st.addEventListener('change',()=>{item.status=st.value;st.dataset.s=st.value;after()});
+ return st;
+}
+function checkbox(item,after){
+ const cb=document.createElement('input');cb.type='checkbox';cb.checked=item.checked;cb.title='체크';
+ cb.addEventListener('change',()=>{item.checked=cb.checked;after()});return cb;
+}
+
+/* ---------- 탭 공통 엔진 ---------- */
+const tabs={};
+function makeTab(cfg){
+ let S=cfg.load();
+ const root=document.getElementById(cfg.id);
+ const save=()=>{try{localStorage.setItem(cfg.key,JSON.stringify(S))}catch(e){}};
+ function showBar(){const b=cfg.bar(S);document.getElementById('barlabel').innerHTML=b.label;document.getElementById('barval').textContent=b.value}
+ function update(){
+  S.cats.forEach(c=>{const e=root.querySelector('[data-sub="'+c.id+'"]');if(e)e.innerHTML=cfg.sub(S.items.filter(i=>i.cat===c.id))});
+  showBar();
+ }
+ const ctx={
+  update:()=>{save();update()},
+  remove:item=>{if(confirm('삭제할까요?')){S.items=S.items.filter(x=>x!==item);save();render()}}
+ };
+ /* 틀 */
+ const tb=el('div','toolbar');
+ const ac=el('div','addcat');
+ const newcat=document.createElement('input');newcat.placeholder=cfg.addPh;
+ const addbtn=el('button','',cfg.addBtn);
+ ac.append(newcat,addbtn);
+ const ex=el('button','sec','백업 파일 저장');
+ const rs=el('button','sec','목록 초기화');
+ tb.append(ac,ex,rs);
+ const box=el('div');
+ root.append(tb,box,el('div','note','입력한 내용은 이 브라우저에 자동 저장돼요. 다른 기기와는 동기화되지 않으니 백업 파일 저장을 이용해 주세요.'));
+
+ function render(){
+  box.innerHTML='';
+  if(!S.cats.length){box.append(el('div','empty','아직 없어요. 위에서 추가해 주세요.'));update();return}
+  S.cats.forEach(c=>{
+   const g=el('section','group'+(c.collapsed?' collapsed':''));
+   const h=el('div','ghead');
+   const tg=el('button','tg',c.collapsed?'▸':'▾');
+   tg.addEventListener('click',()=>{c.collapsed=!c.collapsed;save();g.classList.toggle('collapsed',c.collapsed);tg.textContent=c.collapsed?'▸':'▾'});
+   const nm=document.createElement('input');nm.className='gname';nm.value=c.name;nm.placeholder='이름';
+   nm.addEventListener('input',()=>{c.name=nm.value;save()});
+   const sum=el('div','gsum');sum.dataset.sub=c.id;
+   h.append(tg,nm,sum);
+   const body=el('div','gbody');
+   S.items.filter(i=>i.cat===c.id).forEach(i=>body.append(cfg.card(i,ctx)));
+   const foot=el('div','gfoot');
+   const add=el('button','sec',cfg.addItem);
+   add.addEventListener('click',()=>{
+    c.collapsed=false;S.items.push(cfg.mk(c.id));save();render();
+    const cards=box.querySelectorAll('.group')[S.cats.indexOf(c)].querySelectorAll('.card');
+    cards[cards.length-1]?.querySelector('input:not([type=checkbox])')?.focus();
+   });
+   const dc=el('button','ghost',cfg.delGroup);
+   dc.addEventListener('click',()=>{
+    if(confirm('「'+c.name+'」와 안의 항목을 모두 삭제할까요?')){S.cats=S.cats.filter(x=>x!==c);S.items=S.items.filter(i=>i.cat!==c.id);save();render()}
+   });
+   foot.append(add,dc);body.append(foot);
+   g.append(h,body);box.append(g);
+  });
+  update();
+ }
+ function addCat(){
+  const v=newcat.value.trim();if(!v)return;
+  const c={id:uid(),name:v,collapsed:false};S.cats.push(c);S.items.push(cfg.mk(c.id));
+  newcat.value='';save();render();
+  const gs=box.querySelectorAll('.group');gs[gs.length-1]?.scrollIntoView({behavior:'smooth',block:'center'});
+ }
+ addbtn.addEventListener('click',addCat);
+ newcat.addEventListener('keydown',e=>{if(e.key==='Enter')addCat()});
+ ex.addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=cfg.file;a.click();URL.revokeObjectURL(a.href);
+ });
+ rs.addEventListener('click',()=>{
+  if(confirm('처음 상태로 되돌릴까요? 입력한 내용은 사라집니다.')){S=cfg.fresh();save();render()}
+ });
+ render();
+ tabs[cfg.id]={showBar};
+}
+
+/* ---------- 구매 목록 ---------- */
+const SHOP_KEY='myRoomShoppingList_v3',SHOP_OLD='myRoomShoppingList_v2';
+const SHOP_STATUS=['고민중','배송중','구매완료'];
+const shopStarter=[
+ {category:'침대',name:'지누스 럭스S 하이브리드',detail:'퀸 우선 / 방 크기에 따라 슈퍼싱글 검토',price:'',site:''},
+ {category:'침대 프레임',name:'원목 슬랫형 프레임',detail:'높이는 방 크기와 수납 필요에 따라 결정',price:'',site:''},
+ {category:'행거',name:'2단 행거',detail:'야구 유니폼 약 40벌 전시',price:'',site:''},
+ {category:'식탁',name:'',detail:'',price:'',site:''},
+ {category:'책상',name:'',detail:'',price:'',site:''}
+];
+const mkShop=(cat,o={})=>({id:uid(),cat,name:'',detail:'',size:'',qty:1,price:'',site:'',memo:'',status:'고민중',checked:false,...o});
+function shopMigrate(arr){
+ const s={cats:[],items:[]};
+ arr.forEach(o=>{
+  const cn=(o.category||'').trim()||'기타';
+  let c=s.cats.find(x=>x.name===cn);
+  if(!c){c={id:uid(),name:cn,collapsed:false};s.cats.push(c)}
+  s.items.push(mkShop(c.id,{name:o.name||'',detail:o.detail||'',price:String(o.price||'').replace(/\D/g,''),site:o.site||''}));
+ });
+ return s;
+}
+const shopLine=i=>(Number(i.price)||0)*(Number(i.qty)||1);
+function shopCard(item,ctx){
+ const c=el('div','card');
+ const line=el('div','line');
+ const refresh=()=>{
+  c.classList.toggle('done',item.status==='구매완료');
+  c.classList.toggle('checked',item.checked);
+  line.innerHTML='소계 <b>'+fmt(shopLine(item))+'원</b>';
+ };
+ const after=()=>{refresh();ctx.update()};
+ const top=el('div','top');
+ const nm=document.createElement('input');nm.className='nm';nm.placeholder='브랜드 / 제품명';nm.value=item.name||'';
+ nm.addEventListener('input',()=>{item.name=nm.value;ctx.update()});
+ const del=el('button','del','삭제');del.addEventListener('click',()=>ctx.remove(item));
+ top.append(checkbox(item,after),nm,statusSelect(item,SHOP_STATUS,after),del);
+ const g=el('div','grid');
+ g.append(
+  field(item,'detail','세부 내용','text','색상, 옵션 등',after),
+  field(item,'size','크기','text','가로×세로×높이 cm',after),
+  field(item,'qty','수량','qty','',after),
+  field(item,'price','가격 (원)','money','가격 입력',after)
+ );
+ const site=field(item,'site','구매 사이트','url','https://',after);site.classList.add('wide');
+ const memo=field(item,'memo','메모','text','메모',after);memo.classList.add('wide');
+ g.append(site,memo);
+ c.append(top,g,line);refresh();return c;
+}
+makeTab({
+ id:'shop',key:SHOP_KEY,file:'자취방_구매목록_백업.json',
+ addPh:'대분류 추가 (예: 냉장고, 커튼)',addBtn:'＋ 대분류 추가',addItem:'＋ 후보 추가',delGroup:'대분류 삭제',
+ load(){
+  try{const s=JSON.parse(localStorage.getItem(SHOP_KEY));if(s&&s.cats&&s.items)return s}catch(e){}
+  try{const o=JSON.parse(localStorage.getItem(SHOP_OLD));if(Array.isArray(o)&&o.length)return shopMigrate(o)}catch(e){}
+  return shopMigrate(shopStarter);
+ },
+ fresh:()=>shopMigrate(shopStarter),
+ mk:mkShop,card:shopCard,
+ sub(items){const ch=items.filter(i=>i.checked);return '선택 '+ch.length+'개 · <b>'+fmt(ch.reduce((a,i)=>a+shopLine(i),0))+'원</b>'},
+ bar(S){const ch=S.items.filter(i=>i.checked);return{label:'체크한 항목 합계 ('+ch.length+'개)',value:fmt(ch.reduce((a,i)=>a+shopLine(i),0))+'원'}}
+});
+
+/* ---------- 집 목록 ---------- */
+const HOUSE_KEY='myRoomHouseList_v1';
+const HOUSE_STATUS=['관심','연락함','방문함','탈락'];
+// [보증금, 월세, 관리비, 면적, 층수, 방향, 비고, 사이트]
+const HOUSE=[
+['신독산역갤러리휴리움 101동',[
+ [1000,55,6,'29㎡/17.98㎡','저/12','남서향','','피터팬'],
+ [1000,55,6,'29㎡/17.98㎡','중/12','남서향','','피터팬'],
+ [500,60,7,'29㎡/17.98㎡','중/12','북서향','','피터팬']]],
+['블라썸시티 1동',[
+ [1000,55,8,'31㎡/21㎡','6/11','북향','','피터팬'],
+ [500,58,7,'35㎡/23.6㎡','6/11','서향','','피터팬'],
+ [2000,50,8,'35㎡/23.6㎡','10/11','서향','','피터팬'],
+ [500,58,7,'35㎡/23.6㎡','8/11','서향','','피터팬'],
+ [500,60,9,'35㎡/23.6㎡','7/11','남동향','','피터팬'],
+ [500,58,8,'35㎡/23.6㎡','고/11','남향','','피터팬'],
+ [1000,60,9,'33㎡/22.26㎡','중/11','서향','','피터팬']]],
+['디벨리 1동',[
+ [1000,60,8.5,'41㎡/20.11㎡','중/15','남서향','분리형 1.5룸','네이버'],
+ [1000,60,8.5,'41㎡/20.11㎡','고/15','남동향','분리형 1.5룸','피터팬']]],
+['해송 1동',[
+ [300,47,8,'24㎡/14.79㎡','6/7','남동향','중문 분리','피터팬'],
+ [1000,45,9,'24㎡/14.79㎡','5/7','남서향','중문 분리','피터팬'],
+ [1000,55,10,'24㎡/14.79㎡','3/7','남서향','중문 분리','피터팬'],
+ [300,47,8,'24㎡/14.79㎡','5/7','북향','','피터팬'],
+ [300,47,8,'24㎡/14.79㎡','6/7','남서향','','피터팬'],
+ [300,47,8,'24㎡/14.79㎡','7/7','북동향','','피터팬']]],
+['헤렌하우스',[
+ [300,45,10,'27㎡/17.66㎡','6/6','남향','','피터팬']]],
+['가산센트럴푸르지오시티',[
+ ['B동',1000,60,8,'37㎡/17.62㎡','9/20','서향','','피터팬'],
+ ['B동',500,56,8,'37㎡/17.62㎡','저/20','남동향','','피터팬'],
+ ['A동',500,60,9,'37㎡/17.62㎡','저/20','남동향','','피터팬'],
+ ['C동',500,60,8,'37㎡/17.62㎡','5/20','동향','','피터팬'],
+ ['A동',500,60,8,'37㎡/17.62㎡','11/20','북서향','','피터팬'],
+ ['A동',500,60,8,'37㎡/17.62㎡','고/20','남동향','','피터팬']]],
+['솔시티가산 1동',[
+ [1000,60,7.5,'28㎡/19.43㎡','4/14','남서향','','네이버']]],
+['가산지웰에스테이트2차 1동',[
+ [1000,50,7,'36㎡/17.25㎡','4/12','남서향','','피터팬'],
+ [500,54,7,'36㎡/17.25㎡','저/12','남서향','','피터팬'],
+ [500,51,6,'39.77㎡','4/12','','','직방'],
+ [500,51,6,'36.85㎡','중/12','','','직방']]],
+['가산미소지움 1동',[
+ [500,55,8,'35㎡/15.93㎡','8/10','북서향','','피터팬'],
+ [500,55,10,'35㎡/15.93㎡','8/10','남향','','피터팬'],
+ [500,53,7,'37㎡/16.57㎡','10/10','서향','','피터팬'],
+ [1000,50,7,'35㎡/15.93㎡','9/10','남서향','','피터팬'],
+ [2000,45,7,'35㎡/15.93㎡','고/10','남서향','','피터팬'],
+ [2000,45,7,'35㎡/15.97㎡','고/10','남향','','피터팬'],
+ [500,60,8,'35㎡/15.88㎡','중/10','서향','','피터팬'],
+ [500,53,10,'35㎡/15.93㎡','9/10','남향','','피터팬'],
+ [1000,50,7,'36㎡/16.1㎡','고/10','서향','','피터팬']]],
+['G밸리하우스디어반',[
+ ['B동',1000,60,9,'47㎡/19.37㎡','8/15','서향','복층','피터팬'],
+ ['A동',1000,60,8,'47㎡/19.23㎡','중/15','남','복층','피터팬']]],
+['디오스텔가산',[
+ [1000,50,7,'62㎡/19.05㎡','중/15','남동향','','피터팬']]],
+['가산대명벨리온 1동',[
+ [1000,57,8,'40㎡/16.61㎡','5/16','남서향','','네이버'],
+ [500,55,7,'40㎡/16.61㎡','고/16','남서향','','피터팬'],
+ [1000,50,7,'40㎡/16.61㎡','고/16','남서향','','피터팬']]],
+['금천해담채 1동',[
+ [1000,59,9,'29㎡/17.75㎡','12/20','남서향','','네이버']]],
+['가산양우내안애애플',[
+ [500,42,7,'28.35㎡/17.35㎡','중/18','','','직방'],
+ [300,50,7,'28.35㎡/17.35㎡','6/18','','','직방'],
+ [300,50,7,'36.36㎡/18.18㎡','중/18','','','직방'],
+ [500,42,10,'28.35㎡/17.35㎡','7/18','','','직방']]],
+['비즈트위트바이올렛5차',[
+ [500,42,7,'27.52㎡/17.76㎡','6/15','','','직방'],
+ [300,41,10,'12.31㎡/12.31㎡','10/15','','','직방'],
+ [150,55,7,'21.73㎡/12.19㎡','저/15','','','직방'],
+ [500,42,6.5,'22.15㎡/14.29㎡','2/15','','','직방'],
+ [500,42,6.5,'22.15㎡/14.29㎡','2/15','','','직방'],
+ [500,42,7,'27.52㎡/17.76㎡','2/15','','','직방'],
+ [500,57,6.5,'34㎡/17.76㎡','고/15','','','직방'],
+ [1000,55,10,'36.36㎡/19.83㎡','중/15','','','직방']]],
+['하이펠리스',[
+ [500,55,8,'22.84㎡/13.44㎡','저/14','','','직방'],
+ [500,55,8,'22.84㎡/13.44㎡','저/14','','','직방']]]
+];
+const mkHouse=(cat,o={})=>({id:uid(),cat,deposit:'',rent:'',fee:'',area:'',floor:'',dir:'',note:'',site:'',link:'',addr:'',dist:'',near:'',memo:'',status:'관심',checked:false,...o});
+function houseFresh(){
+ const s={cats:[],items:[]};
+ HOUSE.forEach(([name,rows])=>{
+  const c={id:uid(),name,collapsed:true};s.cats.push(c);
+  rows.forEach(r=>{
+   r=r.slice();
+   let sub='';if(typeof r[0]==='string'){sub=r.shift()}   // 동 이름(A동 등)은 비고 앞에 붙임
+   const [dep,rent,fee,area,floor,dir,note,site]=r;
+   s.items.push(mkHouse(c.id,{deposit:String(dep),rent:String(rent),fee:String(fee),area,floor,dir,note:[sub,note].filter(Boolean).join(' / '),site}));
+  });
+ });
+ return s;
+}
+function houseCard(item,ctx){
+ const c=el('div','card');
+ const ttl=el('span','ttl');
+ const line=el('div','line');
+ const refresh=()=>{
+  c.classList.toggle('dim',item.status==='탈락');
+  c.classList.toggle('checked',item.checked);
+  ttl.textContent=[(item.deposit?fmt(item.deposit):'-')+' / '+(item.rent||'-'),item.floor,item.dir].filter(Boolean).join(' · ');
+  const m=Math.round(((Number(item.rent)||0)+(parseFloat(item.fee)||0))*10)/10;
+  line.innerHTML='월 고정비 <b>'+m+'만원</b> (월세+관리비)';
+ };
+ const after=()=>{refresh();ctx.update()};
+ const top=el('div','top');
+ const del=el('button','del','삭제');del.addEventListener('click',()=>ctx.remove(item));
+ top.append(checkbox(item,after),ttl,statusSelect(item,HOUSE_STATUS,after),del);
+ const g=el('div','grid');
+ g.append(
+  field(item,'deposit','보증금 (만원)','money','',after),
+  field(item,'rent','월세 (만원)','money','',after),
+  field(item,'fee','관리비 (만원)','dec','',after),
+  field(item,'area','면적 (전체/전용)','text','',after),
+  field(item,'floor','층수','text','예: 6/11',after),
+  field(item,'dir','방향','text','',after),
+  field(item,'note','비고','text','',after),
+  field(item,'site','사이트','text','피터팬, 직방 등',after),
+  field(item,'dist','회사까지 거리','text','',after),
+  field(item,'near','근처','text','',after)
+ );
+ const link=field(item,'link','링크','url','https://',after);link.classList.add('wide');
+ const addr=field(item,'addr','주소','text','',after);addr.classList.add('wide');
+ const memo=field(item,'memo','메모','text','',after);memo.classList.add('wide');
+ g.append(link,addr,memo);
+ c.append(top,g,line);refresh();return c;
+}
+makeTab({
+ id:'house',key:HOUSE_KEY,file:'자취방_집목록_백업.json',
+ addPh:'건물 추가 (예: 가산OO아파트)',addBtn:'＋ 건물 추가',addItem:'＋ 매물 추가',delGroup:'건물 삭제',
+ load(){
+  try{const s=JSON.parse(localStorage.getItem(HOUSE_KEY));if(s&&s.cats&&s.items)return s}catch(e){}
+  return houseFresh();
+ },
+ fresh:houseFresh,
+ mk:mkHouse,card:houseCard,
+ sub(items){
+  const r=items.map(i=>Number(i.rent)||0).filter(v=>v>0);
+  const ch=items.filter(i=>i.checked).length;
+  let t=items.length+'개';
+  if(r.length){const a=Math.min(...r),b=Math.max(...r);t+=' · 월세 '+(a===b?a:a+'~'+b)+'만'}
+  if(ch)t+=' · <b>체크 '+ch+'</b>';
+  return t;
+ },
+ bar(S){const n=S.items.filter(i=>i.checked).length;return{label:'체크한 매물',value:n+'개'}}
+});
+
+/* ---------- 탭 전환 ---------- */
+function openTab(id){
+ ['shop','house'].forEach(t=>{
+  document.getElementById(t).classList.toggle('active',t===id);
+  document.getElementById('tab-'+t).classList.toggle('on',t===id);
+ });
+ tabs[id].showBar();
+}
+document.getElementById('tab-shop').addEventListener('click',()=>openTab('shop'));
+document.getElementById('tab-house').addEventListener('click',()=>openTab('house'));
+openTab('shop');
+</script>
+</body>
+</html>
